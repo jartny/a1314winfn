@@ -2,7 +2,7 @@
 
 BOOLEAN g_FakeFnActive = 0;
 
-void ProcessA1644Buffer(BYTE* buf, ULONG size)
+void ProcessAppleReport(BYTE* buf, ULONG size)
 {
 	BYTE* pModifier = &buf[0];
 	BYTE* pKey1 = &buf[2];
@@ -107,5 +107,36 @@ void ProcessA1644Buffer(BYTE* buf, ULONG size)
 			break;
 		}
 	}
-	
+}
+
+void ProcessReportBuffer(BYTE* buf, ULONG size)
+{
+	if (!buf || size < APPLE_REPORT_SIZE)
+		return;
+
+	ULONG offset;
+	if (g_dwReportOffset == APPLE_REPORT_OFFSET_AUTO)
+	{
+		ULONG framing = size - APPLE_REPORT_SIZE;
+		if (framing != APPLE_REPORT_FRAMING_USB && framing != APPLE_REPORT_FRAMING_BT)
+		{
+			DebugPrint("ProcessReportBuffer(): unexpected buffer size %lu, skipping (set ReportOffset to override)\n", size);
+			return;
+		}
+
+		offset = framing;
+	}
+	else
+	{
+		offset = g_dwReportOffset;
+		if (offset > size - APPLE_REPORT_SIZE)
+		{
+			DebugPrint("ProcessReportBuffer(): ReportOffset %lu does not fit in a buffer of size %lu\n", offset, size);
+			return;
+		}
+	}
+
+	DebugPrintBuffer("ProcessAppleReport(): <= ", buf, size);
+	ProcessAppleReport(buf + offset, APPLE_REPORT_SIZE);
+	DebugPrintBuffer("ProcessAppleReport(): => ", buf, size);
 }

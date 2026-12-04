@@ -8,7 +8,7 @@ Provider=%Provider%
 CatalogFile=WinAppleKey.cat
 DriverPackageDisplayName="WinAppleKey"
 DriverPackageType=PlugAndPlay
-DriverVer=01/01/2020,1.0.7.0
+DriverVer=12/04/2026,1.0.9.0
 
 [ControlFlags]
 ExcludeFromSelect = *
@@ -30,9 +30,21 @@ WinAppleKey.sys = 1,
 %Manufacturer% = USBKeyboard,NTamd64
 
 [USBKeyboard.NTamd64]
-;Magic Keyboard A1644
+;Magic Keyboard A1644 (built-in battery)
 %USBKeyboard.DevDesc% = Dri_HID_Inst,USB\VID_05AC&PID_0267&MI_01
 %USBKeyboard.DevDesc% = Dri_BTH_Inst,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0267
+;Magic Keyboard 1 / Aluminum Wireless Keyboard 2011 (A1314, AA batteries) - Bluetooth only.
+;Depending on the keyboard firmware the Bluetooth vendor id is reported either against the
+;Bluetooth SIG (0001/004c) or the USB-IF (0002/05ac) vendor id source, so both are matched.
+%USBKeyboard.DevDesc% = Dri_BTH_Inst,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0255
+%USBKeyboard.DevDesc% = Dri_BTH_Inst,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0256
+%USBKeyboard.DevDesc% = Dri_BTH_Inst,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&0257
+%USBKeyboard.DevDesc% = Dri_BTH_Inst,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&000205ac_PID&0255
+%USBKeyboard.DevDesc% = Dri_BTH_Inst,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&000205ac_PID&0256
+%USBKeyboard.DevDesc% = Dri_BTH_Inst,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&000205ac_PID&0257
+;Aluminum Wireless Keyboard 2007/2009 (A1255/A1314 predecessors) - untested, enable if needed
+;%USBKeyboard.DevDesc% = Dri_BTH_Inst,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&000205ac_PID&0239
+;%USBKeyboard.DevDesc% = Dri_BTH_Inst,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&000205ac_PID&022c
 ;Magic Keyboard with Numeric Keypad
 ;%USBKeyboard.DevDesc%=Dri_HID_Inst,USB\VID_05AC&PID_026C&MI_01
 ;%USBKeyboard.DevDesc%=Dri_BTH_Inst,BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&0001004c_PID&026C
@@ -99,6 +111,7 @@ AddReg = HIDKbFlt_Service_AddReg
 [HIDKbFlt_Service_AddReg]
 HKR,,SwapAltCmd,0x00010003, 0
 HKR,,SwapFnCtrl,0x00010003, 1
+HKR,,ReportOffset,0x00010003, 0xFFFFFFFF
 
 [Dri_BTH_Inst.NT.HW]
 Include = keyboard.inf

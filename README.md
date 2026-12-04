@@ -1,12 +1,27 @@
 # WinAppleKey
 
-Apple Magic Keyboard A1644 driver for Windows 10.
+Apple Magic Keyboard driver for Windows 10.
 
-*Please note that this driver **only** works on **Windows 10** and **only** for the **A1644** (Apple Magic Keyboard) model (see: [FAQ.5](#5-will-you-ever-implement-support-for-windows-11-and-other-apple-keyboards-such-as-a1314-a2450-a2449)).*
+*Please note that this driver **only** works on **Windows 10** and **only** for the models listed under [Supported Keyboards](#supported-keyboards).*
 
 Features: 
 - Swaps the Fn-Ctrl keys to align with standard Windows keyboard layouts (fearture not supported by Apple's Bootcamp driver).
 - Maps the missing Windows keys such as the Del, Insert, Print Screen, Pause/Break, etc.
+
+### Supported Keyboards
+
+| Apple model | Model number | Product id | Connection |
+| ----------- | ------------ | ---------- | ---------- |
+| Magic Keyboard (2015) | A1644 | 0x0267 | Bluetooth and Lightning cable |
+| Magic Keyboard 1st generation / Aluminum Wireless Keyboard (2011) | A1314 | 0x0255 (ANSI), 0x0256 (ISO), 0x0257 (JIS) | Bluetooth only, 2x AA batteries |
+
+The **A1314** is a Bluetooth-only keyboard, so it is matched on the Bluetooth (BTHENUM) path and never on the USB path. Its Bluetooth vendor id is published by the keyboard firmware either against the Bluetooth SIG vendor id source (`VID&0001004c`) or the USB-IF one (`VID&000205ac`), so both encodings are listed in the INF.
+
+Both models report the same 9-byte Apple keyboard report (modifier byte, a reserved byte, six key slots and a trailing special-keys byte that carries Eject and Fn), so a single report processor is used for both.
+
+#### Testing status
+
+The A1314 support has **not been verified against physical hardware** by the author. The device matching, the report layout and the buffer framing are derived from the published Apple/Linux HID descriptions of the 2011 Aluminum Wireless Keyboard rather than from a captured A1314. If the driver installs but the keys are not remapped on your A1314, please read [FAQ.5](#5-the-driver-installed-on-my-a1314-but-no-keys-are-remapped-what-should-i-check) and open an issue with your findings.
 
 ### Technical Details
 
@@ -96,6 +111,9 @@ To enable/disable the **Alt-Cmd key swapping** edit the DWORD key value: **HKEY_
 To enable/disable the **Fn-Ctrl key swapping** edit the DWORD key value:
 **HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WinAppleKey\SwapFnCtrl**. The default value is 1 (on).
 
+To override where the 9-byte keyboard report starts inside the transfer buffer edit the DWORD key value:
+**HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\WinAppleKey\ReportOffset**. The default value is 0xFFFFFFFF (auto), which handles the known Bluetooth and USB transport framings and ignores transfer buffers of any other size. Set it to the number of bytes to skip if the driver attaches to your keyboard but never remaps anything, i.e. because your model prepends a different amount of framing in front of the report.
+
 After changing any of these values, you will need to disconnect/connect your associated Apple keyboard(s) to trigger a driver reload, or alternatively reboot your machine.
 
 ### Build Instructions
@@ -119,6 +137,18 @@ This is an issue of the Apple keyboard hardware rather than the driver. You can 
 #### 4. I am trying to enable Test Signing mode but I get this error: ```The value is protected by Secure Boot policy and cannot be modified or deleted```.
 
 You must disable Windows **Secure Boot**, please read the *Disclaimer* part.
+
+#### 5. The driver installed on my A1314, but no keys are remapped. What should I check?
+
+First make sure the driver actually attached to your keyboard. Pair the keyboard, open **Device Manager**, expand **Keyboards** (and **Human Interface Devices**), right-click the Apple keyboard, choose **Properties**, open the **Details** tab and select **Hardware Ids**. You should see a hardware id of the form:
+
+```
+BTHENUM\{00001124-0000-1000-8000-00805f9b34fb}_VID&000205ac_PID&0255
+```
+
+If the product id is not `0255`/`0256`/`0257` (or the vendor id is not `004c`/`05ac`), the INF does not match your keyboard and the driver will not load for it - open an issue with the exact hardware id you see.
+
+If the hardware id *does* match, the report may be framed differently than expected. Install a checked (Debug) build of the driver and watch the `ProcessReportBuffer()` / `ProcessAppleReport()` lines with **DebugView** while typing. If the logged buffer starts with extra bytes in front of the report, set **ReportOffset** to the number of bytes to skip and reconnect the keyboard.
 
 
 

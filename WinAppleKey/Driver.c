@@ -13,6 +13,7 @@
 //
 DWORD g_dwSwapAltCmd = 0;
 DWORD g_dwSwapFnCtrl = 0;
+DWORD g_dwReportOffset = APPLE_REPORT_OFFSET_AUTO;
 
 ///////////////////////////////////////////////////////////////////////////////
 // Driver Entry
@@ -34,6 +35,7 @@ NTSTATUS DriverEntry(IN PDRIVER_OBJECT driverObject, IN PUNICODE_STRING registry
 
 	ReadDriverRegistryValue(registryPath, REG_DWORD, L"SwapAltCmd", (void*)&g_dwSwapAltCmd);
 	ReadDriverRegistryValue(registryPath, REG_DWORD, L"SwapFnCtrl", (void*)&g_dwSwapFnCtrl);
+	ReadDriverRegistryValue(registryPath, REG_DWORD, L"ReportOffset", (void*)&g_dwReportOffset);
 
 	return STATUS_SUCCESS;
 }
@@ -270,11 +272,9 @@ NTSTATUS InternalIoctlComplete(IN PDEVICE_OBJECT fido, IN PIRP irp, IN PVOID con
 				ULONG size = pbrb->BrbL2caAclTransfer.BufferSize;
 				DebugPrint("InternalIoctlComplete BRB_L2CA_ACL_TRANSFER: Buffer = 0x%x, BufferSize = %lu\n", buf, size);
 
-				if (buf && size == 11)
+				if (buf && size >= APPLE_REPORT_SIZE)
 				{
-					DebugPrintBuffer("ProcessA1644Buffer(): <= ", buf, size);
-					ProcessA1644Buffer(buf + 2, 9);
-					DebugPrintBuffer("ProcessA1644Buffer(): => ", buf, size);
+					ProcessReportBuffer(buf, size);
 				}
 			}
 		}
@@ -287,11 +287,9 @@ NTSTATUS InternalIoctlComplete(IN PDEVICE_OBJECT fido, IN PIRP irp, IN PVOID con
 				ULONG size = purb->UrbBulkOrInterruptTransfer.TransferBufferLength;
 				DebugPrint("InternalIoctlComplete URB_FUNCTION_BULK_OR_INTERRUPT_TRANSFER: TransferBuffer = 0x%x, TransferBufferLength = %lu\n", buf, size);
 
-				if (buf && size == 10)
+				if (buf && size >= APPLE_REPORT_SIZE)
 				{
-					DebugPrintBuffer("ProcessA1644Buffer(): <= ", buf, size);
-					ProcessA1644Buffer(buf + 1, 9);
-					DebugPrintBuffer("ProcessA1644Buffer(): => ", buf, size);
+					ProcessReportBuffer(buf, size);
 				}
 			}
 		}
@@ -352,7 +350,7 @@ void KdPrintBuffer(PCHAR text, PUCHAR buffer, ULONG length)
 	KdPrint(("\n"));
 }
 
-NTSTATUS ReadDriverRegistryValue(PUNICODE_STRING registryPath, DWORD dwRegValeType, PCWSTR wcszValName, PVOID* pValue)
+NTSTATUS ReadDriverRegistryValue(PUNICODE_STRING registryPath, DWORD dwRegValeType, PCWSTR wcszValName, PVOID pValue)
 {
 	PAGED_CODE();
 
@@ -382,7 +380,7 @@ NTSTATUS ReadDriverRegistryValue(PUNICODE_STRING registryPath, DWORD dwRegValeTy
 				if (dwRegValeType == REG_SZ)
 					RtlCopyUnicodeString((PUNICODE_STRING)pValue, vp->Data);
 				else if (dwRegValeType == REG_DWORD)
-					*pValue = (void*)vp->Data[0];
+					*(PDWORD)pValue = *(PDWORD)vp->Data;
 				else
 				{
 					DebugPrint("Unsupporter registry value type.");

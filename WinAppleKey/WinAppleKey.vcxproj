@@ -120,7 +120,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Driver.c" />
-    <ClCompile Include="A1644.c" />
+    <ClCompile Include="AppleKeyboard.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Driver.h" />

@@ -25,6 +25,11 @@ extern "C" {
 
 	#define DRIVERNAME "WinAppleKey"
 
+	#define APPLE_REPORT_SIZE 9
+	#define APPLE_REPORT_FRAMING_USB 1
+	#define APPLE_REPORT_FRAMING_BT 2
+	#define APPLE_REPORT_OFFSET_AUTO 0xFFFFFFFF
+
 	#if defined(DBG)
 		#define DebugPrint(s, ...) DbgPrint(DRIVERNAME ": " s, __VA_ARGS__);
 		#define DebugPrintBuffer(text, buffer, length) KdPrintBuffer(DRIVERNAME ": " text, buffer, length);
@@ -38,6 +43,7 @@ extern "C" {
 
 	extern DWORD g_dwSwapAltCmd;
 	extern DWORD g_dwSwapFnCtrl;
+	extern DWORD g_dwReportOffset;
 
 	enum HidCodes
 	{
@@ -121,10 +127,10 @@ extern "C" {
 	NTSTATUS InternalIoctlComplete(IN PDEVICE_OBJECT fido, IN PIRP irp, IN PVOID context);
 	NTSTATUS DispatchInternalIoctl(IN PDEVICE_OBJECT fido, IN PIRP irp);
 	void KdPrintBuffer(PCHAR text, PUCHAR buffer, ULONG length);
-	NTSTATUS ReadDriverRegistryValue(PUNICODE_STRING registryPath, DWORD dwRegValeType, PCWSTR wcszValName, PVOID* pValue);
+	NTSTATUS ReadDriverRegistryValue(PUNICODE_STRING registryPath, DWORD dwRegValeType, PCWSTR wcszValName, PVOID pValue);
 
-	void ProcessA1314Block(PBRB pbrb);
-	void ProcessA1644Buffer(BYTE* pbuf, ULONG size);
+	void ProcessReportBuffer(BYTE* pbuf, ULONG size);
+	void ProcessAppleReport(BYTE* pbuf, ULONG size);
 
 #ifdef __cplusplus
 }
